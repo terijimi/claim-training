@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>クレーム応対トレーニング</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Orbitron:wght@700&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --accent: #f85149;
+    --accent2: #58a6ff;
+    --accent3: #3fb950;
+    --warn: #e3b341;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --user-bubble: #1f3a5f;
+    --ai-bubble: #1c2a1e;
+    --radius: 14px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    touch-action: manipulation;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  header {
+    background: linear-gradient(90deg, #1a0000 0%, var(--surface) 60%, #001a00 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    padding-top: calc(12px + var(--safe-top));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  header .logo { font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--accent); letter-spacing: 2px; }
+  header .title { font-size: 14px; font-weight: 700; }
+  header .badge {
+    margin-left: auto; font-size: 10px;
+    background: rgba(248,81,73,0.15); border: 1px solid var(--accent);
+    color: var(--accent); padding: 2px 8px; border-radius: 20px; font-weight: 700;
+  }
+
+  .screen { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: none; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* SETUP */
+  #setup-screen { padding: 18px 14px; gap: 16px; padding-bottom: calc(20px + var(--safe-bottom)); }
+
+  .section-title { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 10px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+
+  .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .role-btn {
+    background: var(--surface2); border: 2px solid var(--border); border-radius: var(--radius);
+    padding: 14px 10px; cursor: pointer; transition: all 0.15s; text-align: center;
+    color: var(--text); font-family: inherit; -webkit-user-select: none; user-select: none;
+  }
+  .role-btn:active { transform: scale(0.96); }
+  .role-btn.selected { border-color: var(--accent2); background: rgba(88,166,255,0.08); }
+  .role-btn .emoji { font-size: 26px; display: block; margin-bottom: 5px; }
+  .role-btn .label { font-size: 13px; font-weight: 700; }
+  .role-btn .desc { font-size: 10px; color: var(--text-muted); margin-top: 3px; line-height: 1.5; }
+
+  .scenario-grid { display: flex; flex-direction: column; gap: 7px; }
+  .scenario-btn {
+    background: var(--surface2); border: 2px solid var(--border); border-radius: 10px;
+    padding: 11px 12px; cursor: pointer; transition: all 0.15s; text-align: left;
+    color: var(--text); font-family: inherit; display: flex; align-items: center; gap: 10px;
+    min-height: 52px; -webkit-user-select: none; user-select: none;
+  }
+  .scenario-btn:active { transform: scale(0.98); }
+  .scenario-btn.selected { border-color: var(--warn); background: rgba(227,179,65,0.08); }
+  .scenario-btn .s-emoji { font-size: 20px; flex-shrink: 0; }
+  .scenario-btn .s-label { font-size: 13px; font-weight: 700; }
+  .scenario-btn .s-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .anger-row { display: flex; gap: 7px; }
+  .anger-btn {
+    flex: 1; background: var(--surface2); border: 2px solid var(--border); border-radius: 10px;
+    padding: 11px 5px; cursor: pointer; text-align: center; color: var(--text);
+    font-family: inherit; font-size: 11px; line-height: 1.5; transition: all 0.15s;
+    -webkit-user-select: none; user-select: none;
+  }
+  .anger-btn:active { transform: scale(0.95); }
+  .anger-btn.selected { border-color: var(--accent); background: rgba(248,81,73,0.1); }
+
+  .start-btn {
+    background: linear-gradient(135deg, var(--accent), #c0392b); border: none;
+    border-radius: var(--radius); padding: 18px; color: white; font-family: inherit;
+    font-size: 16px; font-weight: 900; cursor: pointer; width: 100%; letter-spacing: 2px;
+    box-shadow: 0 4px 20px rgba(248,81,73,0.3); -webkit-user-select: none; user-select: none;
+    transition: all 0.15s;
+  }
+  .start-btn:active { transform: scale(0.98); }
+  .start-btn:disabled { opacity: 0.35; }
+
+  /* CHAT */
+  #chat-screen { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+  #chat-screen.active { display: flex; }
+
+  .chat-header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 9px 12px; display: flex; align-items: center; gap: 7px;
+    flex-shrink: 0; flex-wrap: wrap; row-gap: 5px;
+  }
+  .chat-header .scenario-tag {
+    font-size: 11px; background: rgba(227,179,65,0.15); border: 1px solid var(--warn);
+    color: var(--warn); padding: 2px 8px; border-radius: 20px; white-space: nowrap;
+  }
+  .chat-header .role-tag {
+    font-size: 11px; background: rgba(88,166,255,0.15); border: 1px solid var(--accent2);
+    color: var(--accent2); padding: 2px 8px; border-radius: 20px; white-space: nowrap;
+  }
+  .end-btn {
+    margin-left: auto; background: transparent; border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text-muted); font-family: inherit;
+    font-size: 11px; padding: 5px 10px; cursor: pointer; white-space: nowrap; min-height: 30px;
+  }
+  .end-btn:active { border-color: var(--accent); color: var(--accent); }
+
+  #messages {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 14px 12px; display: flex; flex-direction: column; gap: 13px;
+  }
+
+  .msg { display: flex; flex-direction: column; max-width: 85%; animation: fadeUp 0.25s ease; }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.ai { align-self: flex-start; }
+  .msg-role { font-size: 10px; color: var(--text-muted); margin-bottom: 4px; font-weight: 700; }
+  .msg-bubble { padding: 11px 14px; border-radius: 16px; font-size: 14px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .msg.user .msg-bubble { background: var(--user-bubble); border: 1px solid rgba(88,166,255,0.3); border-bottom-right-radius: 4px; }
+  .msg.ai .msg-bubble { background: var(--ai-bubble); border: 1px solid rgba(63,185,80,0.3); border-bottom-left-radius: 4px; }
+  .msg.system { align-self: center; max-width: 92%; }
+  .msg.system .msg-bubble { background: rgba(227,179,65,0.08); border: 1px solid rgba(227,179,65,0.3); color: var(--warn); font-size: 12px; border-radius: 10px; text-align: center; line-height: 1.6; }
+
+  .typing-indicator { display: flex; gap: 5px; padding: 13px 16px; background: var(--ai-bubble); border: 1px solid rgba(63,185,80,0.3); border-radius: 16px; border-bottom-left-radius: 4px; width: fit-content; }
+  .typing-dot { width: 7px; height: 7px; background: var(--text-muted); border-radius: 50%; animation: bounce 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  /* INPUT AREA */
+  .input-area {
+    padding: 10px 12px;
+    padding-bottom: calc(10px + var(--safe-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .input-row { display: flex; gap: 8px; align-items: flex-end; }
+
+  #user-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 22px; padding: 11px 16px; color: var(--text); font-family: inherit;
+    font-size: 15px; resize: none; min-height: 44px; max-height: 100px; outline: none;
+    line-height: 1.4; transition: border-color 0.2s; -webkit-appearance: none;
+  }
+  #user-input:focus { border-color: var(--accent2); }
+  #user-input::placeholder { color: var(--text-muted); }
+
+  #mic-btn {
+    width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--border);
+    background: var(--surface2); color: var(--text-muted); font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; transition: all 0.2s;
+  }
+  #mic-btn.listening {
+    border-color: var(--accent); background: rgba(248,81,73,0.15);
+    color: var(--accent); animation: micPulse 1s infinite;
+  }
+  #mic-btn:disabled { opacity: 0.3; }
+  #mic-btn:active { transform: scale(0.93); }
+
+  #send-btn {
+    width: 48px; height: 48px; border-radius: 50%; border: none;
+    background: var(--accent2); color: white; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; transition: all 0.15s;
+  }
+  #send-btn:active { transform: scale(0.93); }
+  #send-btn:disabled { opacity: 0.3; }
+
+  /* 録音中バー */
+  #rec-bar {
+    display: none; align-items: center; justify-content: center; gap: 8px;
+    background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.3);
+    border-radius: 10px; padding: 8px 14px; font-size: 12px; color: var(--accent); font-weight: 700;
+  }
+  #rec-bar.visible { display: flex; }
+  .rec-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: blink 1s infinite; }
+  #interim-text { font-size: 12px; color: var(--text-muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* FEEDBACK */
+  #feedback-screen { padding: 18px 14px; gap: 14px; padding-bottom: calc(20px + var(--safe-bottom)); }
+
+  .score-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; text-align: center; }
+  .score-number { font-family: 'Orbitron', sans-serif; font-size: 54px; font-weight: 700; line-height: 1; }
+  .score-label { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+  .feedback-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+  .feedback-card h3 { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .feedback-card li { font-size: 13px; line-height: 1.7; color: var(--text); margin-bottom: 5px; }
+  .feedback-card p { font-size: 13px; line-height: 1.7; color: var(--text); }
+  .feedback-card ul { padding-left: 18px; }
+
+  .retry-btn {
+    background: var(--surface2); border: 2px solid var(--border); border-radius: var(--radius);
+    padding: 16px; color: var(--text); font-family: inherit; font-size: 15px;
+    cursor: pointer; width: 100%; -webkit-user-select: none; user-select: none;
+  }
+  .retry-btn:active { border-color: var(--accent2); color: var(--accent2); }
+
+  /* LOADING */
+  .loading-overlay {
+    position: fixed; inset: 0; background: rgba(13,17,23,0.85);
+    display: none; align-items: center; justify-content: center; z-index: 999;
+    flex-direction: column; gap: 14px;
+  }
+  .loading-overlay.visible { display: flex; }
+  .loading-spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  .loading-text { font-size: 13px; color: var(--text-muted); }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(248,81,73,0.4); } 50% { box-shadow: 0 0 0 12px rgba(248,81,73,0); } }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div class="logo">SHARP</div>
+    <div class="title">クレーム応対トレーニング</div>
+    <div class="badge">TRAINING</div>
+  </header>
+
+  <!-- セットアップ -->
+  <div id="setup-screen" class="screen active">
+    <div class="card">
+      <div class="section-title">📌 あなたの役割</div>
+      <div class="role-grid">
+        <button class="role-btn" onclick="selectRole('staff')" id="role-staff">
+          <span class="emoji">🧑‍🔧</span>
+          <div class="label">スタッフ役</div>
+          <div class="desc">AIがお客様役<br>応対を練習</div>
+        </button>
+        <button class="role-btn" onclick="selectRole('customer')" id="role-customer">
+          <span class="emoji">😤</span>
+          <div class="label">お客様役</div>
+          <div class="desc">AIがスタッフ役<br>クレームを練習</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">⚠️ シナリオ選択</div>
+      <div class="scenario-grid">
+        <button class="scenario-btn" onclick="selectScenario('repair_delay')" id="s-repair_delay">
+          <span class="s-emoji">⏰</span>
+          <div><div class="s-label">修理が遅い</div><div class="s-desc">「2週間待ってるのに連絡もない！」</div></div>
+        </button>
+        <button class="scenario-btn" onclick="selectScenario('repeat_failure')" id="s-repeat_failure">
+          <span class="s-emoji">🔁</span>
+          <div><div class="s-label">修理後にまた壊れた</div><div class="s-desc">「先週直したのにまた動かない！」</div></div>
+        </button>
+        <button class="scenario-btn" onclick="selectScenario('cost_shock')" id="s-cost_shock">
+          <span class="s-emoji">💸</span>
+          <div><div class="s-label">修理費用が高すぎる</div><div class="s-desc">「新品が買えるじゃないか！」</div></div>
+        </button>
+        <button class="scenario-btn" onclick="selectScenario('scratch')" id="s-scratch">
+          <span class="s-emoji">😱</span>
+          <div><div class="s-label">修理後に傷がついた</div><div class="s-desc">「返ってきたら傷だらけ！弁償しろ」</div></div>
+        </button>
+        <button class="scenario-btn" onclick="selectScenario('random')" id="s-random">
+          <span class="s-emoji">🎲</span>
+          <div><div class="s-label">AIにおまかせ</div><div class="s-desc">毎回違うシナリオでランダム練習</div></div>
+        </button>
+      </div>
+    </div>
+
+    <div class="card" id="anger-section" style="display:none">
+      <div class="section-title">🔥 怒り度レベル</div>
+      <div class="anger-row">
+        <button class="anger-btn" onclick="selectAnger('mild')" id="a-mild">😤<br>ちょっと不満</button>
+        <button class="anger-btn" onclick="selectAnger('angry')" id="a-angry">😡<br>かなり怒ってる</button>
+        <button class="anger-btn" onclick="selectAnger('furious')" id="a-furious">🤬<br>激怒</button>
+      </div>
+    </div>
+
+    <button class="start-btn" id="start-btn" disabled onclick="startTraining()">▶ トレーニング開始</button>
+  </div>
+
+  <!-- チャット -->
+  <div id="chat-screen">
+    <div class="chat-header">
+      <span id="chat-scenario-tag" class="scenario-tag"></span>
+      <span id="chat-role-tag" class="role-tag"></span>
+      <button class="end-btn" onclick="endSession()">採点して終了</button>
+    </div>
+    <div id="messages"></div>
+    <div class="input-area">
+      <div id="rec-bar"><div class="rec-dot"></div>🎤 録音中…<span id="interim-text"></span></div>
+      <div class="input-row">
+        <textarea id="user-input" placeholder="🎤 マイクか入力で話す…" rows="1"
+          oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+        <button id="mic-btn" onclick="toggleMic()">🎤</button>
+        <button id="send-btn" onclick="sendMessage()">↑</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- フィードバック -->
+  <div id="feedback-screen" class="screen">
+    <div class="score-card">
+      <div class="score-number" id="score-display">--</div>
+      <div class="score-label">応対スコア / 100点</div>
+    </div>
+    <div class="feedback-card"><h3>✅ 良かった点</h3><ul id="good-list"></ul></div>
+    <div class="feedback-card"><h3>💡 改善ポイント</h3><ul id="improve-list"></ul></div>
+    <div class="feedback-card"><h3>📝 総評</h3><p id="summary-text"></p></div>
+    <button class="retry-btn" onclick="resetAll()">🔄 もう一度練習する</button>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loading">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">採点中...</div>
+</div>
+
+<script>
+  /* STATE */
+  let selectedRole = null, selectedScenario = null, selectedAnger = 'angry';
+  let conversationHistory = [], systemPrompt = '';
+  let isWaiting = false, ngTerminated = false;
+
+  /* SPEECH */
+  let recognition = null, isListening = false;
+
+  function initSpeech() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return false;
+    recognition = new SR();
+    recognition.lang = 'ja-JP';
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    recognition.onstart = () => {
+      isListening = true;
+      document.getElementById('mic-btn').classList.add('listening');
+      document.getElementById('mic-btn').textContent = '⏹';
+      document.getElementById('rec-bar').classList.add('visible');
+    };
+
+    recognition.onresult = (e) => {
+      let interim = '', final = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) final += e.results[i][0].transcript;
+        else interim += e.results[i][0].transcript;
+      }
+      const inp = document.getElementById('user-input');
+      inp.value = final || interim;
+      document.getElementById('interim-text').textContent = interim;
+      autoResize(inp);
+    };
+
+    recognition.onend = () => {
+      isListening = false;
+      document.getElementById('mic-btn').classList.remove('listening');
+      document.getElementById('mic-btn').textContent = '🎤';
+      document.getElementById('rec-bar').classList.remove('visible');
+      document.getElementById('interim-text').textContent = '';
+      const val = document.getElementById('user-input').value.trim();
+      if (val && !ngTerminated && !isWaiting) sendMessage();
+    };
+
+    recognition.onerror = (e) => {
+      isListening = false;
+      document.getElementById('mic-btn').classList.remove('listening');
+      document.getElementById('mic-btn').textContent = '🎤';
+      document.getElementById('rec-bar').classList.remove('visible');
+      if (e.error === 'not-allowed') addSystemMessage('⚠️ マイクが許可されていません。\nブラウザの設定でマイクを許可してください。');
+    };
+    return true;
+  }
+
+  function toggleMic() {
+    if (isWaiting || ngTerminated) return;
+    if (!recognition && !initSpeech()) {
+      addSystemMessage('⚠️ このブラウザは音声入力に対応していません。\nChromeをお使いください。');
+      return;
+    }
+    if (isListening) { recognition.stop(); }
+    else {
+      document.getElementById('user-input').value = '';
+      try { recognition.start(); } catch(e) {}
+    }
+  }
+
+  /* NG WORDS */
+  const NG_WORDS = [
+    'バカ','馬鹿','アホ','死ね','氏ね','消えろ','クズ','ゴミ','カス','きもい','キモい',
+    'うせろ','失せろ','障害者','知的障害','精神異常','気狂い',
+    'ぶっ殺す','殺す','殺してやる','ぶち殺','首絞める','刺す','燃やす','爆破',
+    'セックス','性器','チョン','チャンコロ','土人','キチガイ','ガイジ',
+    '晒してやる','ネットに晒す','マスコミに言う','てめえ','なめてんのか','舐めてんのか'
+  ];
+  function detectNG(text) { const f = NG_WORDS.filter(w => text.includes(w)); return f.length ? f : null; }
+
+  async function triggerNGTermination(source, detectedWords) {
+    ngTerminated = true; isWaiting = true;
+    document.getElementById('send-btn').disabled = true;
+    document.getElementById('user-input').disabled = true;
+    document.getElementById('mic-btn').disabled = true;
+    if (isListening && recognition) recognition.stop();
+    const who = source === 'user' ? 'あなたの発言' : 'AIの発言';
+    addSystemMessage(`🚫 NGワード検知により強制終了\n対象：${who}\n検知：「${detectedWords.join('」「')}」\n\n採点・フィードバックに移ります。`);
+    await new Promise(r => setTimeout(r, 1500));
+    await endSession(true, source, detectedWords);
+  }
+
+  /* SETUP */
+  const scenarioLabels = { repair_delay:'修理遅延', repeat_failure:'修理後再故障', cost_shock:'費用クレーム', scratch:'傷・破損', random:'ランダム' };
+  const angerDesc = { mild:'やや不満だが落ち着いて話せる', angry:'明らかに怒り声を荒げている', furious:'激怒・怒鳴り・理不尽な要求' };
+
+  function selectRole(r) { selectedRole = r; document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('selected')); document.getElementById('role-'+r).classList.add('selected'); checkStart(); }
+  function selectScenario(s) { selectedScenario = s; document.querySelectorAll('.scenario-btn').forEach(b=>b.classList.remove('selected')); document.getElementById('s-'+s).classList.add('selected'); document.getElementById('anger-section').style.display='block'; checkStart(); }
+  function selectAnger(l) { selectedAnger = l; document.querySelectorAll('.anger-btn').forEach(b=>b.classList.remove('selected')); document.getElementById('a-'+l).classList.add('selected'); checkStart(); }
+  function checkStart() { document.getElementById('start-btn').disabled = !(selectedRole && selectedScenario && selectedAnger); }
+
+  function buildSystemPrompt() {
+    const al = angerDesc[selectedAnger];
+    if (selectedRole === 'staff') {
+      const s = { repair_delay:'エアコン修理を依頼して2週間以上音沙汰なし。今日しびれを切らして連絡してきたお客様。', repeat_failure:'先週修理した洗濯機がまた同じ症状。修理代を返せと怒っているお客様。', cost_shock:'冷蔵庫の修理見積もり68,000円を聞いて激怒しているお客様。', scratch:'修理後に返却されたテレビに傷がありお弁償を求めるお客様。', random:'(1)修理遅延 (2)修理後再故障 (3)費用高額 (4)傷のどれかをランダムで演じる。最初のセリフでわかるようにすること。' };
+      return `クレーム応対トレーニング用AIです。\n\n役割：シャープ修理に怒っているお客様\n状況：${s[selectedScenario]}\n怒り度：${selectedAnger}（${al}）\n\n指示：\n- 怒り度に合わせた感情表現をする\n- 相手の対応が良ければ少し落ち着き、悪ければさらに怒る\n- 1回のメッセージは2〜3文程度\n- ロールプレイ以外の話をしない\n- NGワード・暴言・差別語は絶対使わない`;
+    } else {
+      const s = { repair_delay:'修理2週間以上待たされているクレーム', repeat_failure:'修理後すぐまた壊れたクレーム', cost_shock:'修理費用が高すぎるクレーム', scratch:'修理後に傷がついたクレーム', random:'修理に関するランダムなクレーム' };
+      return `クレーム応対トレーニング用AIです。\n\n役割：シャープ修理サービスの模範スタッフ\n状況：${s[selectedScenario]}\n\n指示：\n- 誠実・丁寧な言葉遣い\n- まず謝罪・共感から入る\n- 事実確認しながら解決策を提示\n- 感情的にならず冷静に\n- 具体的な次のアクションを提示\n- 1回のメッセージは3〜4文\n- ロールプレイ以外の話をしない`;
+    }
+  }
+
+  /* TRAINING */
+  async function startTraining() {
+    systemPrompt = buildSystemPrompt(); conversationHistory = []; ngTerminated = false;
+    document.getElementById('setup-screen').classList.remove('active');
+    const cs = document.getElementById('chat-screen');
+    cs.style.display = 'flex'; cs.classList.add('active');
+    document.getElementById('messages').innerHTML = '';
+    document.getElementById('user-input').disabled = false;
+    document.getElementById('mic-btn').disabled = false;
+    document.getElementById('send-btn').disabled = false;
+    document.getElementById('chat-scenario-tag').textContent = scenarioLabels[selectedScenario];
+    document.getElementById('chat-role-tag').textContent = selectedRole === 'staff' ? '🧑‍🔧 スタッフ役' : '😤 お客様役';
+    const firstMsg = selectedRole === 'staff'
+      ? 'AIがお客様役でクレームを入れます。\n🎤 マイクボタンで話せます。スタッフとして応対してください。'
+      : 'AIがスタッフ役で応対します。\n🎤 マイクボタンで話せます。お客様としてクレームを入れてください。';
+    addSystemMessage(firstMsg);
+    await getAIResponse('トレーニングを開始してください。最初のセリフを話してください。');
+  }
+
+  async function getAIResponse(userMsg) {
+    if (isWaiting) return;
+    isWaiting = true; document.getElementById('send-btn').disabled = true;
+    const typingEl = document.createElement('div');
+    typingEl.className = 'msg ai'; typingEl.id = 'typing';
+    typingEl.innerHTML = `<div class="msg-role">${selectedRole==='staff'?'😤 お客様（AI）':'🧑‍🔧 スタッフ（AI）'}</div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+    document.getElementById('messages').appendChild(typingEl);
+    scrollToBottom();
+    conversationHistory.push({ role: 'user', content: userMsg });
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, system:systemPrompt, messages:conversationHistory }) });
+      const data = await res.json();
+      const reply = data.content[0].text;
+      conversationHistory.push({ role:'assistant', content:reply });
+      document.getElementById('typing')?.remove();
+      const aiNG = detectNG(reply);
+      addMessage('ai', reply, selectedRole==='staff'?'😤 お客様（AI）':'🧑‍🔧 スタッフ（AI）');
+      if (aiNG) { await triggerNGTermination('ai', aiNG); return; }
+    } catch(e) {
+      document.getElementById('typing')?.remove();
+      addSystemMessage('⚠️ 通信エラーが発生しました。');
+    }
+    isWaiting = false; document.getElementById('send-btn').disabled = false;
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('user-input');
+    const text = input.value.trim();
+    if (!text || isWaiting || ngTerminated) return;
+    input.value = ''; autoResize(input);
+    const ngFound = detectNG(text);
+    const roleLabel = selectedRole==='staff'?'🧑‍🔧 あなた（スタッフ）':'😤 あなた（お客様）';
+    addMessage('user', text, roleLabel);
+    if (ngFound) { await triggerNGTermination('user', ngFound); return; }
+    await getAIResponse(text);
+  }
+
+  /* END / FEEDBACK */
+  async function endSession(isNG=false, ngSource=null, ngWords=[]) {
+    if (!isNG && conversationHistory.length < 2) { addSystemMessage('⚠️ もう少し会話を続けてから採点してください。'); return; }
+    document.getElementById('loading').classList.add('visible');
+    const historyText = conversationHistory.map(m=>`${m.role==='user'?'ユーザー':'AI'}: ${m.content}`).join('\n');
+    const ngNote = isNG ? `\n\n【重要】NGワード「${ngWords.join('、')}」が${ngSource==='user'?'ユーザー':'AI'}の発言に含まれ強制終了。必ず大幅減点してください。` : '';
+    const evalPrompt = selectedRole==='staff'
+      ? `クレーム応対ロールプレイ記録。ユーザー=スタッフ役、AI=お客様役。\n\n${historyText}${ngNote}\n\nスタッフ（ユーザー）を100点満点で採点し、JSON形式のみで返してください：\n{"score":数値,"good":["良かった点"],"improve":["改善点"],"summary":"総評","ng_comment":"${isNG?'NGワードへのコメント':''}"}`
+      : `クレーム応対ロールプレイ記録。ユーザー=お客様役、AI=スタッフ役。\n\n${historyText}${ngNote}\n\nユーザーのクレーム練習を100点満点で評価し、JSON形式のみで返してください：\n{"score":数値,"good":["良かった点"],"improve":["改善点"],"summary":"総評","ng_comment":"${isNG?'NGワードへのコメント':''}"}`;
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, messages:[{role:'user',content:evalPrompt}] }) });
+      const data = await res.json();
+      let txt = data.content[0].text.replace(/```json|```/g,'').trim();
+      const result = JSON.parse(txt);
+      result.isNG = isNG; result.ngSource = ngSource; result.ngWords = ngWords;
+      document.getElementById('loading').classList.remove('visible');
+      showFeedback(result);
+    } catch(e) {
+      document.getElementById('loading').classList.remove('visible');
+      addSystemMessage('⚠️ 採点中にエラーが発生しました。');
+    }
+  }
+
+  function showFeedback(result) {
+    document.getElementById('chat-screen').style.display = 'none';
+    document.getElementById('chat-screen').classList.remove('active');
+    document.getElementById('feedback-screen').classList.add('active');
+    const score = result.score;
+    const scoreEl = document.getElementById('score-display');
+    scoreEl.textContent = score;
+    scoreEl.style.color = score>=80?'var(--accent3)':score>=60?'var(--warn)':'var(--accent)';
+    const existingNG = document.getElementById('ng-banner');
+    if (existingNG) existingNG.remove();
+    if (result.isNG) {
+      const who = result.ngSource==='user'?'あなた（ユーザー）':'AI';
+      const banner = document.createElement('div');
+      banner.id = 'ng-banner';
+      banner.style.cssText = 'background:rgba(248,81,73,0.1);border:2px solid var(--accent);border-radius:var(--radius);padding:14px 16px;';
+      banner.innerHTML = `<div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">🚫 NGワード検知による強制終了</div><div style="font-size:12px;line-height:1.7;color:var(--text);"><b>発言者：</b>${who}<br><b>検知ワード：</b>「${(result.ngWords||[]).join('」「')}」<br>${result.ng_comment?`<b>コメント：</b>${result.ng_comment}`:''}</div>`;
+      document.getElementById('feedback-screen').prepend(banner);
+    }
+    document.getElementById('good-list').innerHTML = (result.good||[]).map(g=>`<li>${g}</li>`).join('');
+    document.getElementById('improve-list').innerHTML = (result.improve||[]).map(i=>`<li>${i}</li>`).join('');
+    document.getElementById('summary-text').textContent = result.summary||'';
+  }
+
+  /* RESET */
+  function resetAll() {
+    selectedRole=null; selectedScenario=null; selectedAnger='angry';
+    conversationHistory=[]; ngTerminated=false; isWaiting=false;
+    if (isListening && recognition) recognition.stop();
+    document.querySelectorAll('.role-btn,.scenario-btn,.anger-btn').forEach(b=>b.classList.remove('selected'));
+    document.getElementById('anger-section').style.display='none';
+    document.getElementById('start-btn').disabled=true;
+    document.getElementById('messages').innerHTML='';
+    document.getElementById('user-input').value='';
+    document.getElementById('a-angry').classList.add('selected');
+    document.getElementById('feedback-screen').classList.remove('active');
+    document.getElementById('chat-screen').style.display='none';
+    document.getElementById('chat-screen').classList.remove('active');
+    document.getElementById('setup-screen').classList.add('active');
+  }
+
+  /* UTILS */
+  function addMessage(type, text, label) {
+    const div = document.createElement('div');
+    div.className = `msg ${type}`;
+    div.innerHTML = `<div class="msg-role">${label}</div><div class="msg-bubble">${escapeHtml(text)}</div>`;
+    document.getElementById('messages').appendChild(div);
+    scrollToBottom();
+  }
+  function addSystemMessage(text) {
+    const div = document.createElement('div');
+    div.className = 'msg system';
+    div.innerHTML = `<div class="msg-bubble">${escapeHtml(text)}</div>`;
+    document.getElementById('messages').appendChild(div);
+    scrollToBottom();
+  }
+  function escapeHtml(str) { return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+  function scrollToBottom() { const m=document.getElementById('messages'); setTimeout(()=>m.scrollTop=m.scrollHeight,50); }
+  function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,100)+'px'; }
+  function handleKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();} }
+
+  document.getElementById('a-angry').classList.add('selected');
+</script>
+</body>
+</html>
